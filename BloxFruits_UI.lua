@@ -8293,6 +8293,89 @@ end
 
 Window:ForceLoad()
 
+---------------------------------------------------------------- THU NHỎ UI CHO VỪA MÀN HÌNH
+do
+	local frame = QuintusLibrary.MainFrame
+	local camera = workspace.CurrentCamera
+	local scale = Instance.new("UIScale")
+	scale.Parent = frame
+
+	local function fit()
+		local view = camera.ViewportSize
+		local size = frame.Size
+		if size.X.Offset <= 0 or size.Y.Offset <= 0 then return end
+		-- chừa lề và thanh trên của Roblox
+		scale.Scale = math.min(1, (view.X - 20) / size.X.Offset, (view.Y - 90) / size.Y.Offset)
+	end
+
+	fit()
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	frame:GetPropertyChangedSignal("Size"):Connect(fit)
+end
+
+---------------------------------------------------------------- NÚT ẨN / HIỆN MENU (kéo thả được)
+do
+	local UIS = game:GetService("UserInputService")
+	local parent = (gethui and gethui()) or game:GetService("CoreGui")
+
+	local old = parent:FindFirstChild("BF_ToggleGui")
+	if old then old:Destroy() end
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "BF_ToggleGui"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 999999
+	gui.Parent = parent
+
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.fromOffset(46, 46)
+	button.Position = UDim2.new(0, 12, 0.35, 0)
+	button.BackgroundColor3 = Color3.fromRGB(22, 22, 22)
+	button.AutoButtonColor = false
+	button.FontFace = QuintusLibrary.BuiltInBold
+	button.Text = "grid"
+	button.TextSize = 26
+	button.TextColor3 = Color3.fromRGB(0, 255, 132)
+	button.Parent = gui
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = button
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(0, 255, 132)
+	stroke.Thickness = 2
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = button
+
+	local activeInput, startInput, startPos
+	local moved = false
+
+	button.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			activeInput, startInput, startPos = input, input.Position, button.Position
+			moved = false
+		end
+	end)
+
+	UIS.InputChanged:Connect(function(input)
+		if not activeInput then return end
+		if input ~= activeInput and input.UserInputType ~= Enum.UserInputType.MouseMovement then return end
+		local delta = input.Position - startInput
+		if delta.Magnitude > 8 then moved = true end
+		if moved then
+			button.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+		end
+	end)
+
+	UIS.InputEnded:Connect(function(input)
+		if not activeInput then return end
+		if input ~= activeInput and input.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
+		activeInput = nil
+		if not moved then Window:ToggleRender() end
+	end)
+end
+
 Notify.new({
 	Title = "Blox Fruits",
 	Description = "UI loaded!",
